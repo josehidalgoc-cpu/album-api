@@ -48,3 +48,32 @@ Content-Type: application/json
 
 ### Eliminar → 204 sin cuerpo
 DELETE {{api}}/fotos/21
+
+### ───── Reto sesión 5: CRUD de álbumes ─────
+
+### Crear álbum → 201
+POST {{api}}/albumes
+Content-Type: application/json
+
+{ "nombre": "Cumpleaños" }
+
+### Nombre repetido → 409 (filtro de TypeORM)
+POST {{api}}/albumes
+Content-Type: application/json
+
+{ "nombre": "Viajes" }
+
+### Sin nombre → 400 con mensajes en español
+POST {{api}}/albumes
+Content-Type: application/json
+
+{}
+
+### Renombrar álbum → 200
+PATCH {{api}}/albumes/4
+Content-Type: application/json
+
+{ "nombre": "Cumpleaños 2026" }
+
+### Eliminar álbum → 204 (sus fotos quedan con album = null)
+DELETE {{api}}/albumes/4
