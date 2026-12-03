@@ -1,6 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, ILike, In, Repository } from 'typeorm';
+import { UsuarioPayload } from '../auth/usuario-actual.decorator.js';
+import { Rol } from '../usuarios/entities/usuario.entity.js';
 import { CreateFotoDto } from './dto/create-foto.dto.js';
 import { QueryFotosDto } from './dto/query-fotos.dto.js';
 import { UpdateFotoDto } from './dto/update-foto.dto.js';
@@ -17,9 +23,10 @@ export class FotosService {
   ) {}
 
   // PASO 28: crear con álbum y etiquetas
-  async create({ albumId, etiquetas, ...datos }: CreateFotoDto) {
+  async create({ albumId, etiquetas, ...datos }: CreateFotoDto, autorId: number) {
     const foto = this.fotosRepo.create({
       ...datos,
+      autor: { id: autorId }, // Reto sesión 6: quien crea es el autor
       album: albumId ? { id: albumId } : null,
       etiquetas: await this.buscarOCrearEtiquetas(etiquetas),
     });
@@ -36,7 +43,7 @@ export class FotosService {
         ...(etiqueta && { etiquetas: { texto: etiqueta } }),
       },
       // Reto sesión 4: incluir también el álbum de cada foto
-      relations: { etiquetas: true, album: true },
+      relations: { etiquetas: true, album: true, autor: true },
       // Reto sesión 4: ?orden=asc|desc ordena por calificación; sin él, por id
       order: orden
         ? { calificacion: orden === 'asc' ? 'ASC' : 'DESC' }
@@ -50,7 +57,7 @@ export class FotosService {
   async findOne(id: number): Promise<Foto> {
     const foto = await this.fotosRepo.findOne({
       where: { id },
-      relations: { album: true, etiquetas: true },
+      relations: { album: true, etiquetas: true, autor: true },
     });
     if (!foto) {
       throw new NotFoundException(`La foto con ID ${id} no existe`);
@@ -59,8 +66,17 @@ export class FotosService {
   }
 
   // PASO 29: actualizar (PATCH)
-  async update(id: number, { albumId, etiquetas, ...datos }: UpdateFotoDto) {
+  async update(
+    id: number,
+    { albumId, etiquetas, ...datos }: UpdateFotoDto,
+    usuario: UsuarioPayload,
+  ) {
     const foto = await this.findOne(id); // 404 si no existe
+    // Reto sesión 6: solo el autor o un admin pueden editar
+    const esAutor = foto.autor?.id === usuario.sub;
+    if (!esAutor && usuario.rol !== Rol.ADMIN) {
+      throw new ForbiddenException('Solo el autor o un administrador pueden editar esta foto');
+    }
     Object.assign(foto, datos);
     if (albumId !== undefined) foto.album = { id: albumId } as Foto['album'];
     if (etiquetas) foto.etiquetas = await this.buscarOCrearEtiquetas(etiquetas);

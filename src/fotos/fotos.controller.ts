@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Public, Roles } from '../auth/decorator.js';
+import { UsuarioActual, type UsuarioPayload } from '../auth/usuario-actual.decorator.js';
 import { Rol } from '../usuarios/entities/usuario.entity.js';
 import { CreateFotoDto } from './dto/create-foto.dto.js';
 import { QueryFotosDto } from './dto/query-fotos.dto.js';
@@ -36,13 +37,17 @@ export class FotosController {
   }
 
   @Post() // requiere sesión · 201 Created por defecto
-  create(@Body() dto: CreateFotoDto) {
-    return this.fotosService.create(dto);
+  create(@Body() dto: CreateFotoDto, @UsuarioActual('sub') autorId: number) {
+    return this.fotosService.create(dto, autorId);
   }
 
-  @Patch(':id') // requiere sesión
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateFotoDto) {
-    return this.fotosService.update(id, dto);
+  @Patch(':id') // requiere sesión · solo autor o admin
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateFotoDto,
+    @UsuarioActual() usuario: UsuarioPayload,
+  ) {
+    return this.fotosService.update(id, dto, usuario);
   }
 
   @Roles(Rol.ADMIN) // solo administradores
