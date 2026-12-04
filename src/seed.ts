@@ -4,6 +4,8 @@ import { AppModule } from './app.module.js';
 import { Album } from './albumes/entities/album.entity.js';
 import { Etiqueta } from './fotos/entities/etiqueta.entity.js';
 import { Foto } from './fotos/entities/foto.entity.js';
+import { Rol, Usuario } from './usuarios/entities/usuario.entity.js';
+import bcrypt from 'bcryptjs';
 
 const app = await NestFactory.createApplicationContext(AppModule);
 const ds = app.get(DataSource);
@@ -28,4 +30,18 @@ for (let i = 1; i <= 20; i++) {
     etiquetas: [...new Set([azar(etiquetas), azar(etiquetas)])],
   });
 }
+
+// Sesión 8: usuario administrador que usan las pruebas e2e
+const usuarios = ds.getRepository(Usuario);
+if (!(await usuarios.existsBy({ email: 'admin@album.com' }))) {
+  await usuarios.save({
+    nombre: 'Administrador',
+    email: 'admin@album.com',
+    password: await bcrypt.hash('Admin12345', 10),
+    rol: Rol.ADMIN,
+  });
+}
+console.log('Usuario admin@album.com / Admin12345');
+console.log('3 álbumes, 6 etiquetas y 20 fotos insertadas');
+
 await app.close();

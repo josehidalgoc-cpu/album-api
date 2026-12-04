@@ -1,10 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
 import { AuthService } from './auth.service.js';
 import { Public } from './decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegistroDto } from './dto/registro.dto.js';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -25,6 +27,7 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @ApiBearerAuth()
   @Get('perfil') // requiere token
   perfil(@Req() req: { usuario: { sub: number } }) {
     return this.usuariosService.findById(req.usuario.sub);

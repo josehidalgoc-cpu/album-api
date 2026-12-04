@@ -1,28 +1,21 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import helmet from 'helmet';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
-import { TypeOrmExceptionFilter } from './common/typeorm-exception.filter.js';
+import { configurarApp } from './app.setup.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api');
+  configurarApp(app); // PASO 54: prefijo, helmet, CORS, pipes y filtros
 
-  // PASO 41: seguridad
-  app.use(helmet()); // cabeceras HTTP seguras
-  app.enableCors({
-    origin: process.env.CORS_ORIGIN?.split(',') ?? 'http://localhost:4200',
-  });
+  // PASO 52: Swagger en /docs
+  const config = new DocumentBuilder()
+    .setTitle('Álbum API')
+    .setDescription('API REST del álbum de fotos')
+    .setVersion('1.0')
+    .addBearerAuth() // botón "Authorize" para pegar el JWT
+    .build();
+  SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, config));
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // elimina campos que no están en el DTO
-      forbidNonWhitelisted: true, // ...o responde 400 si los envían
-      transform: true, // convierte tipos (string → number)
-    }),
-  );
-  // PASO 31: traduce errores de PostgreSQL a respuestas HTTP
-  app.useGlobalFilters(new TypeOrmExceptionFilter());
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
